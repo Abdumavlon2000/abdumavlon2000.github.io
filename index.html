@@ -91,11 +91,20 @@
 <script data-cfasync="false" src="https://bauval.org/22/d9f989e8702e7b1e2f7a82c778a84e3a"></script>
     </div>
   </div>
-
-  <script>
+<script>
     let defaultSeconds = 25 * 60;
     let remaining = defaultSeconds;
     let interval = null;
+    let audioCtx = null;
+
+    function unlockAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
 
     function formatTime(sec) {
       const m = Math.floor(sec / 60).toString().padStart(2, '0');
@@ -110,19 +119,20 @@
     }
 
     function playBeep() {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      unlockAudio();
       for (let i = 0; i < 3; i++) {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(audioCtx.destination);
         osc.frequency.value = 880;
-        osc.start(ctx.currentTime + i * 0.35);
-        osc.stop(ctx.currentTime + i * 0.35 + 0.2);
+        osc.start(audioCtx.currentTime + i * 0.35);
+        osc.stop(audioCtx.currentTime + i * 0.35 + 0.2);
       }
     }
 
     function toggleTimer() {
+      unlockAudio();
       const btn = document.getElementById('startBtn');
       if (interval) {
         clearInterval(interval);
@@ -149,6 +159,7 @@
     }
 
     function setTimer(mins) {
+      unlockAudio();
       clearInterval(interval);
       interval = null;
       defaultSeconds = mins * 60;
@@ -171,3 +182,4 @@
 
 </body>
 </html>
+  
