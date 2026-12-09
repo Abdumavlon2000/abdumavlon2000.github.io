@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clean Online Timer — Study, Focus & Workout Countdown</title>
+  <meta name="description" content="Free simple online countdown timer with alarm sound. Preset 5, 15, 25, 45 minute timers for study, work, and workouts.">
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0; padding: 20px; background: #090d16; color: #f8fafc;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+    .container {
+      max-width: 460px; width: 100%; background: #131b2e; padding: 28px;
+      border-radius: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); text-align: center;
+      margin-top: 20px; border: 1px solid #1e293b;
+    }
+    h1 { font-size: 22px; margin: 0 0 6px; color: #38bdf8; }
+    p.sub { font-size: 13px; color: #94a3b8; margin: 0 0 24px; }
+    .timer-display {
+      font-size: 72px; font-weight: 800; font-variant-numeric: tabular-nums;
+      color: #ffffff; background: #090d16; padding: 24px 10px;
+      border-radius: 18px; border: 2px solid #1e293b; margin-bottom: 20px;
+      letter-spacing: 2px;
+    }
+    .presets {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px;
+    }
+    .preset-btn {
+      background: #1e293b; color: #e2e8f0; border: none; padding: 10px 4px;
+      border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .preset-btn:hover { background: #334155; }
+    .custom-row { display: flex; gap: 8px; margin-bottom: 16px; }
+    input[type="number"] {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #334155;
+      background: #090d16; color: #fff; font-size: 15px; text-align: center;
+    }
+    .controls { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+    .btn {
+      padding: 15px; font-size: 16px; font-weight: 700; border: none;
+      border-radius: 12px; cursor: pointer; transition: 0.2s;
+    }
+    .btn-start { background: #22c55e; color: #052e16; }
+    .btn-pause { background: #eab308; color: #422006; }
+    .btn-reset { background: #334155; color: #f8fafc; }
+    .ad-slot {
+      margin-top: 24px; padding: 14px; background: #090d16;
+      border: 1px dashed #334155; border-radius: 12px; font-size: 13px; color: #94a3b8;
+    }
+    .ad-slot a { color: #38bdf8; text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>⏱️ Focus & Study Timer</h1>
+    <p class="sub">Simple online countdown with sound alert</p>
+
+    <div class="timer-display" id="display">25:00</div>
+
+    <div class="presets">
+      <button class="preset-btn" onclick="setTimer(5)">5 min</button>
+      <button class="preset-btn" onclick="setTimer(15)">15 min</button>
+      <button class="preset-btn" onclick="setTimer(25)">25 min</button>
+      <button class="preset-btn" onclick="setTimer(45)">45 min</button>
+    </div>
+
+    <div class="custom-row">
+      <input type="number" id="customMin" placeholder="Custom minutes (e.g. 10)" min="1" max="999">
+      <button class="preset-btn" style="padding: 0 18px;" onclick="setCustom()">Set</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn btn-start" id="startBtn" onclick="toggleTimer()">▶ Start</button>
+      <button class="btn btn-reset" onclick="resetTimer()">↺ Reset</button>
+    </div>
+
+    <!-- Блок монетизации под рекламу или партнёрскую ссылку -->
+    <div class="ad-slot">
+      💡 Save money on every gas fill-up in the US → <a href="#" target="_blank">Claim free bonus</a>
+    </div>
+  </div>
+
+  <script>
+    let defaultSeconds = 25 * 60;
+    let remaining = defaultSeconds;
+    let interval = null;
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, '0');
+      const s = (sec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateDisplay() {
+      const text = formatTime(remaining);
+      document.getElementById('display').innerText = text;
+      document.title = `${text} — Online Timer`;
+    }
+
+    function playBeep() {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      for (let i = 0; i < 3; i++) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.frequency.value = 880;
+        osc.start(ctx.currentTime + i * 0.35);
+        osc.stop(ctx.currentTime + i * 0.35 + 0.2);
+      }
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('startBtn');
+      if (interval) {
+        clearInterval(interval);
+        interval = null;
+        btn.innerText = '▶ Resume';
+        btn.className = 'btn btn-start';
+      } else {
+        if (remaining <= 0) remaining = defaultSeconds;
+        btn.innerText = '⏸ Pause';
+        btn.className = 'btn btn-pause';
+        interval = setInterval(() => {
+          remaining--;
+          updateDisplay();
+          if (remaining <= 0) {
+            clearInterval(interval);
+            interval = null;
+            btn.innerText = '▶ Start';
+            btn.className = 'btn btn-start';
+            playBeep();
+            document.getElementById('display').style.color = '#22c55e';
+          }
+        }, 1000);
+      }
+    }
+
+    function setTimer(mins) {
+      clearInterval(interval);
+      interval = null;
+      defaultSeconds = mins * 60;
+      remaining = defaultSeconds;
+      document.getElementById('display').style.color = '#ffffff';
+      document.getElementById('startBtn').innerText = '▶ Start';
+      document.getElementById('startBtn').className = 'btn btn-start';
+      updateDisplay();
+    }
+
+    function setCustom() {
+      const val = parseInt(document.getElementById('customMin').value);
+      if (val && val > 0) setTimer(val);
+    }
+
+    function resetTimer() {
+      setTimer(Math.floor(defaultSeconds / 60));
+    }
+  </script>
+
+</body>
+</html>
